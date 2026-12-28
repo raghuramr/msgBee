@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMS Gateway</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --text:#1b1f24; --muted:#6b7280; --accent:#2563eb; --ok:#16a34a; --bad:#dc2626; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.5 system-ui,sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width:600px; margin:0 auto; padding:20px; }
+  .card { background:var(--card); border-radius:14px; padding:18px; margin-bottom:16px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  h1 { font-size:1.25rem; margin:0 0 4px; }
+  label { display:block; font-size:.85rem; color:var(--muted); margin:12px 0 4px; }
+  input, textarea { width:100%; padding:10px 12px; border:1px solid #d1d5db; border-radius:10px; font:inherit; }
+  textarea { min-height:100px; resize:vertical; }
+  button { margin-top:14px; padding:10px 18px; border:0; border-radius:10px; background:var(--accent); color:#fff; font:inherit; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:default; }
+  button.link { background:none; color:var(--muted); padding:0; margin:0; font-size:.85rem; }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; background:#9ca3af; }
+  .dot.on { background:var(--ok); } .dot.off { background:var(--bad); }
+  .muted { color:var(--muted); font-size:.85rem; }
+  .msg { margin-top:10px; font-size:.9rem; min-height:1.3em; }
+  .ok { color:var(--ok); } .err { color:var(--bad); }
+  ul { list-style:none; padding:0; margin:0; }
+  li { padding:10px 0; border-top:1px solid #eee; }
+  li:first-child { border-top:0; }
+  li.click { cursor:pointer; }
+  .tag { font-size:.75rem; padding:2px 8px; border-radius:20px; background:#e5e7eb; white-space:nowrap; }
+  .tag.accepted, .tag.sending { background:#fef3c7; color:#92400e; }
+  .tag.sent { background:#dbeafe; color:#1e40af; }
+  .tag.delivered { background:#dcfce7; color:#166534; }
+  .tag.failed { background:#fee2e2; color:#991b1b; }
+  .tabs { display:flex; gap:8px; margin-bottom:16px; }
+  .tabs button { margin:0; background:#e5e7eb; color:var(--text); flex:1; }
+  .tabs button.active { background:var(--accent); color:#fff; }
+  .badge { background:var(--bad); color:#fff; border-radius:20px; padding:0 7px; font-size:.75rem; margin-left:6px; }
+  .bubbles { display:flex; flex-direction:column; gap:8px; max-height:50vh; overflow:auto; padding:4px 0; }
+  .b { max-width:85%; padding:8px 12px; border-radius:14px; white-space:pre-wrap; word-break:break-word; }
+  .b.in { background:#eef0f3; align-self:flex-start; }
+  .b.out { background:#dbeafe; align-self:flex-end; }
+  .b small { display:block; color:var(--muted); font-size:.7rem; margin-top:2px; }
+  .unread strong { font-weight:700; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <section id="login" class="card hidden">
+    <h1>SMS Gateway</h1>
+    <p class="muted">Sign in to send messages from your phone.</p>
+    <label for="pw">Password</label>
+    <input id="pw" type="password" autocomplete="current-password">
+    <button id="loginBtn">Sign in</button>
+    <div id="loginErr" class="err"></div>
+  </section>
+
+  <div id="app" class="hidden">
+    <section class="card">
+      <div class="row">
+        <div><h1>SMS Gateway</h1><span id="status" class="muted"><span class="dot"></span>Checking…</span></div>
+        <button class="link" id="logout">Sign out</button>
+      </div>
+    </section>
+
+    <div class="tabs">
+      <button id="tabSend" class="active">Send</button>
+      <button id="tabInbox">Inbox<span id="badge" class="badge hidden"></span></button>
+    </div>
+
+    <!-- SEND -->
+    <div id="viewSend">
+      <section class="card">
+        <label for="to" style="margin-top:0">Phone number (with country code)</label>
+        <input id="to" type="tel" placeholder="+919876543210" autocomplete="off">
+        <label for="text">Message <span id="count" class="muted"></span></label>
+        <textarea id="text" maxlength="1000"></textarea>
+        <button id="send">Send</button>
+        <div id="msg" class="msg"></div>
+      </section>
+      <section class="card">
+        <h1>Recent</h1>
+        <ul id="history"></ul>
+      </section>
+    </div>
+
+    <!-- INBOX LIST -->
+    <div id="viewInbox" class="hidden">
+      <section class="card">
+        <div class="row"><h1>Inbox</h1><button class="link" id="markAll">Mark all read</button></div>
+        <ul id="threads"></ul>
+        <p class="muted" id="inboxHint">Incoming messages appear here when forwarding is turned on in the app (Web sending screen).</p>
+      </section>
+    </div>
+
+    <!-- THREAD -->
+    <div id="viewThread" class="hidden">
+      <section class="card">
+        <div class="row"><h1 id="threadTitle"></h1><button class="link" id="back">‹ Back</button></div>
+        <div id="bubbles" class="bubbles"></div>
+        <textarea id="replyText" maxlength="1000" placeholder="Reply…" style="min-height:70px;margin-top:12px"></textarea>
+        <button id="replyBtn">Send reply</button>
+        <div id="replyMsg" class="msg"></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let online = false, inbox = [], history = [], view = 'send', openPeer = null, events = null;
+
+async function api(path, body) {
+  const opt = body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+  const r = await fetch(path, opt);
+  let data = {}; try { data = await r.json(); } catch {}
+  return { status: r.status, data };
+}
+
+function el(tag, attrs = {}, ...kids) {           // text always goes through textContent: no HTML injection
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) { if (k === 'class') e.className = v; else if (k === 'onclick') e.onclick = v; else e.setAttribute(k, v); }
+  for (const k of kids) e.append(k instanceof Node ? k : document.createTextNode(k));
+  return e;
+}
+
+// Same person regardless of formatting: numbers compare by last 10 digits, names by uppercase.
+const peerKey = (n) => /[a-z]/i.test(n) ? n.toUpperCase() : (n.replace(/\D/g, '').slice(-10) || n);
+const isNumber = (n) => !/[a-z]/i.test(n) && n.replace(/\D/g, '').length >= 6;
+const fmt = (ts) => new Date(ts).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+
+function setView(v) {
+  view = v;
+  $('viewSend').classList.toggle('hidden', v !== 'send');
+  $('viewInbox').classList.toggle('hidden', v !== 'inbox');
+  $('viewThread').classList.toggle('hidden', v !== 'thread');
+  $('tabSend').classList.toggle('active', v === 'send');
+  $('tabInbox').classList.toggle('active', v !== 'send');
+}
+
+function renderStatus(d) {
+  online = d.online;
+  const batt = d.battery != null ? ` • battery ${d.battery}%` : '';
+  $('status').replaceChildren(el('span', { class: 'dot ' + (online ? 'on' : 'off') }), online ? `${d.name || 'Phone'} online${batt}` : 'Phone offline');
+  $('send').disabled = !online;
+  $('replyBtn').disabled = !online;
+  $('badge').textContent = d.unread; $('badge').classList.toggle('hidden', !d.unread);
+}
+
+function renderHistory() {
+  const ul = $('history'); ul.replaceChildren();
+  if (!history.length) return ul.append(el('li', { class: 'muted' }, 'Nothing sent yet.'));
+  for (const h of history.slice(0, 30)) {
+    ul.append(el('li', {},
+      el('div', { class: 'row' }, el('strong', {}, h.to), el('span', { class: 'tag ' + h.status }, h.status)),
+      el('div', {}, h.text.slice(0, 120)),
+      el('div', { class: 'muted' }, fmt(h.at) + (h.error ? ' • ' + h.error : ''))));
+  }
+}
+
+function threadsList() {
+  const map = new Map();
+  for (const m of inbox) {
+    const k = peerKey(m.from);
+    const t = map.get(k) || { from: m.from, last: m, unread: 0 };
+    if (!m.read) t.unread++;
+    if (m.ts > t.last.ts) t.last = m;
+    map.set(k, t);
+  }
+  return [...map.values()].sort((a, b) => b.last.ts - a.last.ts);
+}
+
+function renderInbox() {
+  const ul = $('threads'); ul.replaceChildren();
+  const list = threadsList();
+  $('inboxHint').classList.toggle('hidden', list.length > 0);
+  for (const t of list) {
+    ul.append(el('li', { class: 'click' + (t.unread ? ' unread' : ''), onclick: () => openThread(t.from) },
+      el('div', { class: 'row' }, el(t.unread ? 'strong' : 'span', {}, t.from), el('span', { class: 'muted' }, fmt(t.last.ts) + (t.unread ? ` • ${t.unread} new` : ''))),
+      el('div', { class: 'muted' }, t.last.body.slice(0, 100))));
+  }
+}
+
+function renderThread() {
+  if (!openPeer) return;
+  const k = peerKey(openPeer);
+  const items = [
+    ...inbox.filter(m => peerKey(m.from) === k).map(m => ({ dir: 'in', text: m.body, ts: m.ts })),
+    ...history.filter(h => peerKey(h.to) === k).map(h => ({ dir: 'out', text: h.text, ts: h.at, status: h.status, error: h.error }))
+  ].sort((a, b) => a.ts - b.ts);
+  const box = $('bubbles'); const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  box.replaceChildren(...items.map(i => el('div', { class: 'b ' + i.dir }, i.text,
+    el('small', {}, fmt(i.ts) + (i.status ? ' • ' + i.status : '') + (i.error ? ' • ' + i.error : '')))));
+  if (atBottom) box.scrollTop = box.scrollHeight;
+  const canReply = isNumber(openPeer);
+  $('replyText').classList.toggle('hidden', !canReply); $('replyBtn').classList.toggle('hidden', !canReply);
+}
+
+async function openThread(from) {
+  openPeer = from; $('threadTitle').textContent = from; setView('thread');
+  renderThread(); $('bubbles').scrollTop = $('bubbles').scrollHeight;
+  await api('/api/inbox/read', { from });
+  refresh();
+}
+
+async function refresh() {
+  const s = await api('/api/status');
+  if (s.status === 401) { stopEvents(); $('app').classList.add('hidden'); $('login').classList.remove('hidden'); return; }
+  $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+  history = s.data.history; renderStatus(s.data); renderHistory();
+  const i = await api('/api/inbox'); inbox = i.data.messages || [];
+  renderInbox(); renderThread();
+  startEvents();
+}
+
+function startEvents() {
+  if (events) return;
+  events = new EventSource('/api/events');
+  events.onmessage = () => refresh();
+  events.onerror = () => { /* browser reconnects by itself; polling below covers gaps */ };
+}
+function stopEvents() { if (events) { events.close(); events = null; } }
+
+async function doSend(to, text, msgEl, btn, after) {
+  msgEl.className = 'msg'; msgEl.textContent = 'Sending…'; btn.disabled = true;
+  const { status, data } = await api('/api/send', { to, text });
+  if (status === 200) { msgEl.className = 'msg ok'; msgEl.textContent = 'Sent to phone.'; after(); }
+  else { msgEl.className = 'msg err'; msgEl.textContent = data.error || 'Failed'; }
+  await refresh();
+}
+
+$('loginBtn').onclick = async () => {
+  const { status, data } = await api('/api/login', { password: $('pw').value });
+  if (status === 200) { $('pw').value = ''; $('loginErr').textContent = ''; refresh(); }
+  else $('loginErr').textContent = data.error || 'Login failed';
+};
+$('pw').addEventListener('keydown', e => { if (e.key === 'Enter') $('loginBtn').click(); });
+$('logout').onclick = async () => { stopEvents(); await api('/api/logout', {}); refresh(); };
+
+$('tabSend').onclick = () => setView('send');
+$('tabInbox').onclick = () => { openPeer = null; setView('inbox'); };
+$('back').onclick = () => { openPeer = null; setView('inbox'); };
+$('markAll').onclick = async () => { await api('/api/inbox/read', { all: true }); refresh(); };
+
+$('text').addEventListener('input', () => { $('count').textContent = `(${$('text').value.length}/1000)`; });
+$('send').onclick = () => doSend($('to').value, $('text').value, $('msg'), $('send'),
+  () => { $('text').value = ''; $('count').textContent = ''; });
+$('replyBtn').onclick = () => doSend(openPeer, $('replyText').value, $('replyMsg'), $('replyBtn'),
+  () => { $('replyText').value = ''; });
+
+refresh();
+setInterval(() => { if (!$('app').classList.contains('hidden')) refresh(); }, 30000);  // safety net; live updates come via events
+</script>
+</body>
+</html>

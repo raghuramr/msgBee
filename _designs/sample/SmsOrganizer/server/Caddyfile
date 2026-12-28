@@ -1,0 +1,4 @@
+# Replace sms.example.com with your domain (its DNS A record must point at this server).
+sms.example.com {
+    reverse_proxy relay:3000
+}

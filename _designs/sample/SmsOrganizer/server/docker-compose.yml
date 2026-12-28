@@ -1,0 +1,26 @@
+services:
+  relay:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - relay_data:/app/data   # keeps inbox and history across restarts
+    expose:
+      - "3000"
+
+  # Caddy gets and renews the HTTPS certificate for your domain automatically.
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      - relay
+
+volumes:
+  caddy_data:
+  relay_data:
