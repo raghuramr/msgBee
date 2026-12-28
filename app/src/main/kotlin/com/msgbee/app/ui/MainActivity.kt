@@ -28,11 +28,13 @@ class MainActivity : ComponentActivity() {
     var draft by mutableStateOf("")
 
     private var onScanned: (String) -> Unit = {}
+    private var onPicked: (android.net.Uri) -> Unit = {}
     private var onUnlocked: () -> Unit = {}
 
     private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { bee.repository.start() }
     private val role = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { refreshRole(); askPermissions() }
     private val scanner = registerForActivityResult(ScanContract()) { result -> result.contents?.let { onScanned(it) } }
+    private val picker = registerForActivityResult(ActivityResultContracts.GetContent()) { it?.let { onPicked(it) } }
     private val unlock = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (it.resultCode == RESULT_OK) onUnlocked()
     }
@@ -88,12 +90,19 @@ class MainActivity : ComponentActivity() {
         permissions.launch(wanted.toTypedArray())
     }
 
+    fun pickImage(result: (android.net.Uri) -> Unit) { onPicked = result; picker.launch("image/*") }
+
     fun scanQr(result: (String) -> Unit) {
         onScanned = result
         scanner.launch(
             ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setBeepEnabled(false)
                 .setOrientationLocked(false).setPrompt("Scan the code on the msgBee web page"),
         )
+    }
+
+    /** Asks for the one-off Phone permission needed to read SIM slot info. */
+    fun requestPhoneState() {
+        permissions.launch(arrayOf(Manifest.permission.READ_PHONE_STATE))
     }
 
     /** Runs [action] only after the phone's PIN, pattern or fingerprint, if one is set. */

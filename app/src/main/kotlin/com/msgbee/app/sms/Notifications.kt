@@ -95,14 +95,14 @@ object Notifications {
     }
 
     @SuppressLint("MissingPermission")
-    fun mmsUnsupported(context: Context) {
+    fun mmsFailed(context: Context, location: String) {
         val manager = NotificationManagerCompat.from(context)
         if (!manager.areNotificationsEnabled()) return
         manager.notify(
             7,
             NotificationCompat.Builder(context, IMPORTANT).setSmallIcon(R.drawable.ic_stat_bee)
-                .setContentTitle("Picture message received")
-                .setContentText("msgBee cannot download MMS yet. Ask the sender to share it another way.")
+                .setContentTitle("Picture message could not be downloaded")
+                .setContentText(if (location.isBlank()) "Try again in a bit." else "The sender's carrier did not answer. Try again in a bit.")
                 .setContentIntent(open(context, null, 7)).setAutoCancel(true).build(),
         )
     }

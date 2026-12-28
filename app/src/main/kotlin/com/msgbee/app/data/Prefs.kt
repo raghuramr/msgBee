@@ -53,6 +53,11 @@ class Prefs(context: Context) {
         get() = store.getString("server", "")!!
         set(value) = store.edit().putString("server", value).apply()
 
+    /** -2 means "ask each time", -1 or a subscriptionId picks that SIM. */
+    var defaultSim: Int
+        get() = store.getInt("defaultSim", -2)
+        set(value) = store.edit().putInt("defaultSim", value).apply()
+
     var hideOtpOnLockScreen: Boolean
         get() = store.getBoolean("hideOtp", true)
         set(value) = store.edit().putBoolean("hideOtp", value).apply()
@@ -100,6 +105,7 @@ class Prefs(context: Context) {
                     text("id"), text("to"), text("body"), o.getValue("sendAt").jsonPrimitive.long,
                     SendStatus.valueOf(text("status")), o["error"]?.jsonPrimitive?.content,
                     o.getValue("web").jsonPrimitive.boolean,
+                    subscriptionId = o["sub"]?.jsonPrimitive?.content?.toIntOrNull() ?: -1,
                 )
             }
         }.getOrDefault(emptyList())
@@ -109,6 +115,7 @@ class Prefs(context: Context) {
                     addJsonObject {
                         put("id", item.id); put("to", item.to); put("body", item.body); put("sendAt", item.sendAt)
                         put("status", item.status.name); item.error?.let { put("error", it) }; put("web", item.fromWeb)
+                        if (item.subscriptionId >= 0) put("sub", item.subscriptionId.toString())
                     }
                 }
             }

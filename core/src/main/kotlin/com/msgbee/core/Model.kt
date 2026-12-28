@@ -20,6 +20,8 @@ data class Sms(
     val read: Boolean = true,
     val knownContact: Boolean = false,
     val subscriptionId: Int = -1,
+    /** Absolute path to an image attachment, if this was an MMS. */
+    val attachmentPath: String? = null,
 )
 
 /** Everything msgBee understood about a message. Computed on the device, never sent anywhere to be computed. */

@@ -51,10 +51,14 @@ class SmsReceiver : BroadcastReceiver() {
     }
 }
 
-/** Picture messages are not supported yet, so say so instead of dropping them silently. */
+/** The default SMS app receives the WAP push for every incoming picture message. */
 class MmsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Telephony.Sms.Intents.WAP_PUSH_DELIVER_ACTION) Notifications.mmsUnsupported(context)
+        if (intent.action != Telephony.Sms.Intents.WAP_PUSH_DELIVER_ACTION) return
+        val type = intent.type
+        if (type != "application/vnd.wap.mms-message") return
+        val pdu = intent.getByteArrayExtra("data") ?: return
+        MmsDownloader.download(context, pdu)
     }
 }
 

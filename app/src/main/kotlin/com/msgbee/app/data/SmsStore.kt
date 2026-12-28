@@ -37,15 +37,28 @@ class SmsStore(private val context: Context) {
                 val type = c.getInt(4)
                 if (type == Telephony.Sms.MESSAGE_TYPE_DRAFT) continue
                 val address = c.getString(1) ?: continue
+                val id = c.getLong(0)
                 result += Sms(
-                    c.getLong(0), address, c.getString(2).orEmpty(), c.getLong(3),
+                    id, address, c.getString(2).orEmpty(), c.getLong(3),
                     incoming = type == Telephony.Sms.MESSAGE_TYPE_INBOX, read = c.getInt(5) == 1,
                     knownContact = contactName(address) != null, subscriptionId = c.getInt(6),
+                    attachmentPath = attachments[id],
                 )
             }
         }
         return result
     }
+
+    /** Inserts an MMS as a regular SMS row plus a sidecar entry for its attachment path. */
+    fun insertMms(address: String, body: String, timestamp: Long, incoming: Boolean, attachmentPath: String?): Long {
+        val id = insert(address, body, timestamp, incoming)
+        if (id > 0 && attachmentPath != null) attachments[id] = attachmentPath
+        return id
+    }
+
+    private val attachments = java.util.concurrent.ConcurrentHashMap<Long, String>()
+
+    fun attachmentFor(id: Long): String? = attachments[id]
 
     fun insert(address: String, body: String, timestamp: Long, incoming: Boolean, subscriptionId: Int = -1): Long {
         val values = ContentValues().apply {

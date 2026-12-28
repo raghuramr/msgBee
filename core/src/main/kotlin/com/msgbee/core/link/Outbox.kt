@@ -10,6 +10,8 @@ data class OutboxItem(
     val status: SendStatus = SendStatus.SCHEDULED,
     val error: String? = null,
     val fromWeb: Boolean = false,
+    /** -1 for the phone's default SIM, else a SubscriptionManager id. */
+    val subscriptionId: Int = -1,
 )
 
 /**
@@ -25,11 +27,18 @@ class Outbox(
     private val items = LinkedHashMap<String, OutboxItem>().apply { initial.forEach { put(it.id, it) } }
 
     @Synchronized fun all(): List<OutboxItem> = items.values.toList()
+
+    /** Replace every item with [list]. Used by backup restore. */
+    @Synchronized fun replace(list: List<OutboxItem>) {
+        items.clear()
+        list.forEach { items[it.id] = it }
+        changed()
+    }
     @Synchronized fun get(id: String) = items[id]
 
     /** Repeating an id returns the existing item, so a retried request never sends twice. */
     @Synchronized
-    fun submit(id: String, to: String, body: String, sendAt: Long, now: Long, fromWeb: Boolean): OutboxItem {
+    fun submit(id: String, to: String, body: String, sendAt: Long, now: Long, fromWeb: Boolean, subscriptionId: Int = -1): OutboxItem {
         items[id]?.let { return it }
         require(id.length in 8..64) { "bad id" }
         val number = to.replace(Regex("[\\s()-]"), "")
@@ -47,6 +56,7 @@ class Outbox(
         val item = OutboxItem(
             id, number, body, at,
             if (problem == null) SendStatus.SCHEDULED else SendStatus.FAILED, problem, fromWeb,
+            subscriptionId = subscriptionId,
         )
         // Rejected requests are reported back but not kept.
         if (problem == null) { items[id] = item; changed() }

@@ -131,6 +131,49 @@ fun WebScreen(activity: MainActivity, link: LinkState, modifier: Modifier) {
                     Toggle("Hide codes on the lock screen", hideOtp) { hideOtp = it; prefs.hideOtpOnLockScreen = it }
                 }
             }
+            val sims = remember { com.msgbee.app.sim.Sims.active(activity) }
+            if (sims.size >= 2) item {
+                Card(Modifier.padding(vertical = 8.dp)) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text("SIM for new messages", style = MaterialTheme.typography.titleMedium)
+                        var defaultSim by remember { mutableIntStateOf(prefs.defaultSim) }
+                        var picking by remember { mutableStateOf(false) }
+                        val summary = when (defaultSim) {
+                            com.msgbee.app.sim.Sims.ASK -> "Ask each time"
+                            -1 -> "Phone's default SIM"
+                            else -> sims.firstOrNull { it.subscriptionId == defaultSim }?.label ?: "Phone's default SIM"
+                        }
+                        Row(Modifier.fillMaxWidth().clickable { picking = true }.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(summary, Modifier.weight(1f)); Text("Change")
+                        }
+                        if (picking) SimPickerDialog(
+                            sims = sims, selected = defaultSim, onDismiss = { picking = false },
+                            includeAsk = true, includeDefault = true,
+                        ) { defaultSim = it; prefs.defaultSim = it }
+                    }
+                }
+            }
+            item {
+                Card(Modifier.padding(vertical = 8.dp)) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text("Backup & restore", style = MaterialTheme.typography.titleMedium)
+                        Text("Save your sender categories, blocked numbers, web-link policy and scheduled messages into one password-protected file. Pick any place: your phone's Files app, Google Drive, OneDrive or anywhere else.", style = MaterialTheme.typography.bodySmall)
+                        OutlinedButton(
+                            onClick = { activity.startActivity(android.content.Intent(activity, com.msgbee.app.backup.BackupActivity::class.java)) },
+                            modifier = Modifier.padding(top = 8.dp),
+                        ) { Text("Open backup & restore") }
+                    }
+                }
+            }
+            if (sims.isEmpty()) item {
+                Card(Modifier.padding(vertical = 8.dp)) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text("Dual-SIM picker", style = MaterialTheme.typography.titleMedium)
+                        Text("Grant Phone permission to let msgBee read the names of your SIMs for the picker.", style = MaterialTheme.typography.bodySmall)
+                        OutlinedButton(onClick = { activity.requestPhoneState() }, modifier = Modifier.padding(top = 8.dp)) { Text("Grant") }
+                    }
+                }
+            }
         }
     }
 

@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -193,12 +195,27 @@ fun ThreadScreen(activity: MainActivity, items: List<Analyzed>, address: String,
     var moving by remember { mutableStateOf(false) }
     var scheduling by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
+    var pickingSim by remember { mutableStateOf<Pair<Long, Int>?>(null) }
+    var picked by remember { mutableStateOf<android.net.Uri?>(null) }
+    // Remembering when the SIM list was last queried keeps it fresh after permissions change.
+    val sims = remember(address, thread.size) { com.msgbee.app.sim.Sims.active(activity) }
 
     LaunchedEffect(thread.size) { app.repository.markRead(address) }
 
-    fun send(at: Long = 0) {
-        if (text.isBlank()) return
-        val item = app.messenger.send(address, text, at)
+    fun send(at: Long = 0, forceSub: Int? = null) {
+        if (text.isBlank() && picked == null) return
+        val chosen = forceSub ?: when {
+            sims.size < 2 -> -1
+            app.prefs.defaultSim == com.msgbee.app.sim.Sims.ASK -> {
+                pickingSim = at to -1; return
+            }
+            else -> app.prefs.defaultSim
+        }
+        if (picked != null) {
+            com.msgbee.app.sms.MmsSender.send(activity, address, text, picked, subscriptionId = chosen)
+            text = ""; picked = null; activity.draft = ""; return
+        }
+        val item = app.messenger.send(address, text, at, subscriptionId = chosen)
         if (item.error == null) { text = ""; activity.draft = "" } else {
             android.widget.Toast.makeText(activity, item.error, android.widget.Toast.LENGTH_LONG).show()
         }
@@ -228,8 +245,9 @@ fun ThreadScreen(activity: MainActivity, items: List<Analyzed>, address: String,
         if (replyable) {
             Row(Modifier.padding(8.dp), verticalAlignment = Alignment.Bottom) {
                 OutlinedTextField(text, { text = it }, placeholder = { Text("Message") }, maxLines = 5, shape = RoundedCornerShape(24.dp), modifier = Modifier.weight(1f))
+                TextButton(onClick = { activity.pickImage { uri -> picked = uri } }) { Text("📎", style = MaterialTheme.typography.titleLarge) }
                 TextButton(enabled = text.isNotBlank(), onClick = { scheduling = true }) { Text("🕑", style = MaterialTheme.typography.titleLarge) }
-                TextButton(enabled = text.isNotBlank(), onClick = { send() }) { Text("Send", fontWeight = FontWeight.Bold) }
+                TextButton(enabled = text.isNotBlank() || picked != null, onClick = { send() }) { Text("Send", fontWeight = FontWeight.Bold) }
             }
         } else {
             Text("This sender does not accept replies.", Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall)
@@ -245,6 +263,13 @@ fun ThreadScreen(activity: MainActivity, items: List<Analyzed>, address: String,
         confirmButton = { TextButton(onClick = { deleting = false; app.repository.delete(thread.map { it.sms.id }); onBack() }) { Text("Delete") } },
         dismissButton = { TextButton(onClick = { deleting = false }) { Text("Keep") } },
     )
+    pickingSim?.let { (at, _) ->
+        SimPickerDialog(
+            sims = sims, selected = -1, onDismiss = { pickingSim = null },
+            includeDefault = true,
+            onPick = { subId -> send(at, forceSub = subId) },
+        )
+    }
 }
 
 @Composable
@@ -269,7 +294,20 @@ private fun Bubble(activity: MainActivity, item: Analyzed) {
             ),
         ) {
             Column(Modifier.padding(12.dp)) {
-                Text(item.sms.body)
+                item.sms.attachmentPath?.let { path ->
+                    val bitmap = remember(path) {
+                        runCatching { android.graphics.BitmapFactory.decodeFile(path)?.asImageBitmap() }.getOrNull()
+                    }
+                    bitmap?.let {
+                        androidx.compose.foundation.Image(
+                            bitmap = it, contentDescription = "Picture",
+                            modifier = Modifier.padding(bottom = if (item.sms.body.isBlank()) 0.dp else 8.dp)
+                                .widthIn(max = 280.dp)
+                                .clip(RoundedCornerShape(12.dp)),
+                        )
+                    }
+                }
+                if (item.sms.body.isNotBlank()) Text(item.sms.body)
                 a.otp?.let { code ->
                     TextButton(onClick = {
                         activity.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("code", code))

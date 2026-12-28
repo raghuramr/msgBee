@@ -20,7 +20,7 @@ class Messenger(private val context: Context, private val prefs: Prefs) {
 
     fun send(to: String, body: String, sendAt: Long = 0): OutboxItem {
         val now = System.currentTimeMillis()
-        val item = prefs.outbox.submit(UUID.randomUUID().toString(), to, body, sendAt, now, fromWeb = false)
+        val item = prefs.outbox.submit(UUID.randomUUID().toString(), to, body, sendAt, now, fromWeb = false, subscriptionId = subscriptionId)
         dispatch()
         return item
     }
@@ -43,9 +43,10 @@ class Messenger(private val context: Context, private val prefs: Prefs) {
         prefs.outbox.update(id, status, error)?.let(LinkService::publish)
     }
 
+    @Suppress("DEPRECATION")
     private fun transmit(item: OutboxItem) {
-        @Suppress("DEPRECATION")
-        val manager = if (Build.VERSION.SDK_INT >= 31) context.getSystemService(SmsManager::class.java) else SmsManager.getDefault()
+        val base = if (Build.VERSION.SDK_INT >= 31) context.getSystemService(SmsManager::class.java) else SmsManager.getDefault()
+        val manager = if (item.subscriptionId >= 0) base.createForSubscriptionId(item.subscriptionId) else base
         val parts = manager.divideMessage(item.body)
         val sent = ArrayList<PendingIntent>()
         val delivered = ArrayList<PendingIntent>()
@@ -54,7 +55,7 @@ class Messenger(private val context: Context, private val prefs: Prefs) {
             delivered += status(SendStatusReceiver.DELIVERED, item.id, part, parts.size)
         }
         manager.sendMultipartTextMessage(item.to, null, parts, sent, delivered)
-        store.insert(item.to, item.body, System.currentTimeMillis(), incoming = false)
+        store.insert(item.to, item.body, System.currentTimeMillis(), incoming = false, subscriptionId = item.subscriptionId)
     }
 
     private fun status(action: String, id: String, part: Int, parts: Int): PendingIntent {

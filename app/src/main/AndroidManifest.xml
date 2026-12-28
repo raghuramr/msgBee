@@ -12,6 +12,7 @@
     <uses-permission android:name="android.permission.RECEIVE_WAP_PUSH" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -101,5 +102,10 @@
             android:name=".link.LinkService"
             android:exported="false"
             android:foregroundServiceType="remoteMessaging" />
+            <activity
+            android:name="com.msgbee.app.backup.BackupActivity"
+            android:exported="false"
+            android:label="Backup &amp; restore"
+            android:theme="@style/Theme.MsgBee" />
     </application>
 </manifest>
