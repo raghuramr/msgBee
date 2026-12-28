@@ -1,5 +1,5 @@
 // Network first, so a security fix is never held back by a cache. The cache only covers offline start.
-const CACHE = 'msgbee-v1';
+const CACHE = 'msgbee-v2';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', (event) => {

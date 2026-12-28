@@ -1,5 +1,5 @@
 :root {
-  --honey: #f5a800; --honey-soft: #fff1cc; --ink: #1c1a17; --muted: #756f66; --bg: #fbf8f1; --card: #fff;
+  --honey: #f5a800; --honey-soft: #fff1cc; --leaf: #1f5e2e; --leaf-soft: #d9ecd3; --ink: #1c1a17; --muted: #756f66; --bg: #fbf8f1; --card: #fff;
   --line: #ece5d6; --danger: #c0362c; --ok: #2f8f4e; --radius: 14px;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color-scheme: light dark;
 }
@@ -40,7 +40,7 @@ input, textarea { background: var(--card); border: 1px solid var(--line); border
 #search { max-width: 420px; margin: 0 auto; border-radius: 999px; }
 #status { font-size: .85rem; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 #status::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
-#status[data-state="online"]::before { background: var(--ok); } #status[data-state="waiting"]::before { background: var(--honey); }
+#status[data-state="online"]::before { background: var(--leaf); } #status[data-state="waiting"]::before { background: var(--honey); }
 #device { color: var(--muted); font-size: .85rem; white-space: nowrap; }
 #rail { grid-area: rail; padding: 10px; border-right: 1px solid var(--line); overflow: auto; }
 .cat { display: flex; width: 100%; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 999px; text-align: left; }
@@ -99,3 +99,7 @@ dialog h2 { margin-top: 0; } label { display: block; margin: 10px 0 4px; font-si
   #back { display: inline-block; }
   .pair-grid { grid-template-columns: 1fr; } .qr-side { order: -1; }
 }
+
+/* The full logo on the pair screen, in place of the small brand row. */
+.hero-logo { display: block; margin: 0 auto 8px; width: 180px; height: auto; }
+.pair-card .brand { flex-direction: column; text-align: center; margin-bottom: 8px; }

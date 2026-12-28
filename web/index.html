@@ -6,13 +6,19 @@
   <title>msgBee for Web</title>
   <meta name="theme-color" content="#f5a800">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="mark.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <section id="pair" hidden>
     <div class="pair-card">
-      <header class="brand"><img src="icon.svg" alt="" width="44" height="44"><h1>msgBee <span>for Web</span></h1></header>
+      <header class="brand">
+        <picture>
+          <source srcset="logo.webp" type="image/webp">
+          <img src="logo.png" alt="msgBee" class="hero-logo" width="180" height="180">
+        </picture>
+      </header>
       <div id="pair-choose">
         <div class="pair-grid">
           <div>
@@ -62,7 +68,13 @@
       <div id="list"></div>
     </aside>
     <main>
-      <div id="thread-empty"><img src="icon.svg" alt="" width="96" height="96"><p>Pick a conversation, or press <kbd>n</kbd> to write one.</p></div>
+      <div id="thread-empty">
+        <picture>
+          <source srcset="mark.png" type="image/png">
+          <img src="icon.svg" alt="" width="128" height="128">
+        </picture>
+        <p>Pick a conversation, or press <kbd>n</kbd> to write one.</p>
+      </div>
       <div id="thread" hidden>
         <header class="thread-head"><button id="back" class="ghost" aria-label="Back">←</button><h2 id="thread-name"></h2></header>
         <div id="messages"></div>
