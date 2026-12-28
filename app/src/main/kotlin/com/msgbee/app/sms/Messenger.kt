@@ -46,7 +46,7 @@ class Messenger(private val context: Context, private val prefs: Prefs) {
     @Suppress("DEPRECATION")
     private fun transmit(item: OutboxItem) {
         val base = if (Build.VERSION.SDK_INT >= 31) context.getSystemService(SmsManager::class.java) else SmsManager.getDefault()
-        val manager = if (item.subscriptionId >= 0) base.createForSubscriptionId(item.subscriptionId) else base
+        val manager = if (item.subscriptionId >= 0 && Build.VERSION.SDK_INT >= 31) base.createForSubscriptionId(item.subscriptionId) else base
         val parts = manager.divideMessage(item.body)
         val sent = ArrayList<PendingIntent>()
         val delivered = ArrayList<PendingIntent>()

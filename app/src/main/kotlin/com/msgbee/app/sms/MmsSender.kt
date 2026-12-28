@@ -36,7 +36,7 @@ object MmsSender {
             PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0,
         )
         val base = if (Build.VERSION.SDK_INT >= 31) context.getSystemService(SmsManager::class.java) else SmsManager.getDefault()
-        val manager = if (subscriptionId >= 0) base.createForSubscriptionId(subscriptionId) else base
+        val manager = if (subscriptionId >= 0 && Build.VERSION.SDK_INT >= 31) base.createForSubscriptionId(subscriptionId) else base
         runCatching { manager.sendMultimediaMessage(context, contentUri, null, null, pending) }
         // Mirror into the system SMS table so the chat shows an outgoing bubble right away.
         context.bee.repository.sms.insertMms(to, if (body.isNotBlank()) body else "📷 Picture",
