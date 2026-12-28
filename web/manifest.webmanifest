@@ -1,0 +1,9 @@
+{
+  "name": "msgBee for Web",
+  "short_name": "msgBee",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#fbf8f1",
+  "theme_color": "#f5a800",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

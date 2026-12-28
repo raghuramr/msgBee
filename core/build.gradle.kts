@@ -24,3 +24,9 @@ tasks.register<JavaExec>("simulatePhone") {
     mainClass.set("com.msgbee.core.PhoneSimulatorKt")
     standardInput = System.`in`
 }
+
+tasks.register("printSimulatorClasspath") {
+    val runtime = sourceSets["test"].runtimeClasspath
+    dependsOn("testClasses")
+    doLast { println(runtime.asPath) }
+}

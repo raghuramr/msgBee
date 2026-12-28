@@ -1,0 +1,11 @@
+{
+  "name": "msgbee-relay",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Passes end-to-end encrypted frames between a msgBee phone and browser, and serves the web app.",
+  "main": "server.mjs",
+  "scripts": { "start": "node server.mjs", "test": "node --test" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "ws": "^8.23.4" }
+}
