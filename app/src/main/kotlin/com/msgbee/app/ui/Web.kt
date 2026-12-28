@@ -132,7 +132,8 @@ fun WebScreen(activity: MainActivity, link: LinkState, modifier: Modifier) {
                     Toggle("Hide codes on the lock screen", hideOtp) { hideOtp = it; prefs.hideOtpOnLockScreen = it }
                 }
             }
-            if (sims.size >= 2) item {
+        }
+        if (sims.size >= 2) item {
                 Card(Modifier.padding(vertical = 8.dp)) {
                     Column(Modifier.padding(16.dp)) {
                         Text("SIM for new messages", style = MaterialTheme.typography.titleMedium)
@@ -154,7 +155,7 @@ fun WebScreen(activity: MainActivity, link: LinkState, modifier: Modifier) {
                     }
                 }
             }
-            item {
+        item {
                 Card(Modifier.padding(vertical = 8.dp)) {
                     Column(Modifier.padding(16.dp)) {
                         Text("Backup & restore", style = MaterialTheme.typography.titleMedium)
@@ -166,13 +167,12 @@ fun WebScreen(activity: MainActivity, link: LinkState, modifier: Modifier) {
                     }
                 }
             }
-            if (sims.isEmpty()) item {
-                Card(Modifier.padding(vertical = 8.dp)) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text("Dual-SIM picker", style = MaterialTheme.typography.titleMedium)
-                        Text("Grant Phone permission to let msgBee read the names of your SIMs for the picker.", style = MaterialTheme.typography.bodySmall)
-                        OutlinedButton(onClick = { activity.requestPhoneState() }, modifier = Modifier.padding(top = 8.dp)) { Text("Grant") }
-                    }
+        if (sims.isEmpty()) item {
+            Card(Modifier.padding(vertical = 8.dp)) {
+                Column(Modifier.padding(16.dp)) {
+                    Text("Dual-SIM picker", style = MaterialTheme.typography.titleMedium)
+                    Text("Grant Phone permission to let msgBee read the names of your SIMs for the picker.", style = MaterialTheme.typography.bodySmall)
+                    OutlinedButton(onClick = { activity.requestPhoneState() }, modifier = Modifier.padding(top = 8.dp)) { Text("Grant") }
                 }
             }
         }
