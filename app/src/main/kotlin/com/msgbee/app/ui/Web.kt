@@ -48,6 +48,7 @@ private fun hostOf(input: String): String? {
 
 @Composable
 fun WebScreen(activity: MainActivity, link: LinkState, modifier: Modifier) {
+    val sims = remember { com.msgbee.app.sim.Sims.active(activity) }
     val prefs = activity.bee.prefs
     var server by remember { mutableStateOf(prefs.server) }
     var policy by remember { mutableStateOf(prefs.policy) }
@@ -131,7 +132,6 @@ fun WebScreen(activity: MainActivity, link: LinkState, modifier: Modifier) {
                     Toggle("Hide codes on the lock screen", hideOtp) { hideOtp = it; prefs.hideOtpOnLockScreen = it }
                 }
             }
-            val sims = remember { com.msgbee.app.sim.Sims.active(activity) }
             if (sims.size >= 2) item {
                 Card(Modifier.padding(vertical = 8.dp)) {
                     Column(Modifier.padding(16.dp)) {
@@ -148,8 +148,9 @@ fun WebScreen(activity: MainActivity, link: LinkState, modifier: Modifier) {
                         }
                         if (picking) SimPickerDialog(
                             sims = sims, selected = defaultSim, onDismiss = { picking = false },
+                            onPick = { defaultSim = it; prefs.defaultSim = it },
                             includeAsk = true, includeDefault = true,
-                        ) { defaultSim = it; prefs.defaultSim = it }
+                        )
                     }
                 }
             }

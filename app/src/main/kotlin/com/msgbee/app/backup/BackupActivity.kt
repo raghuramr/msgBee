@@ -21,6 +21,7 @@ import com.msgbee.app.ui.BeeTheme
  * Google Drive, OneDrive, Dropbox, SD card). Restore uses [Intent.ACTION_OPEN_DOCUMENT] the same
  * way. The password is kept in memory only until the operation finishes.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 class BackupActivity : ComponentActivity() {
     private var mode by mutableStateOf<Mode>(Mode.Choose)
     private var pending by mutableStateOf<Uri?>(null)

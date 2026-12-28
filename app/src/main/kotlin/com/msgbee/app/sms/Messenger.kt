@@ -18,7 +18,7 @@ import java.util.UUID
 class Messenger(private val context: Context, private val prefs: Prefs) {
     private val store = SmsStore(context)
 
-    fun send(to: String, body: String, sendAt: Long = 0): OutboxItem {
+    fun send(to: String, body: String, sendAt: Long = 0, subscriptionId: Int = -1): OutboxItem {
         val now = System.currentTimeMillis()
         val item = prefs.outbox.submit(UUID.randomUUID().toString(), to, body, sendAt, now, fromWeb = false, subscriptionId = subscriptionId)
         dispatch()
