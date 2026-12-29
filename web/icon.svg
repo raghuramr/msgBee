@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="msgBee">
+  <!-- Wings (translucent light green) -->
+  <g opacity=".75">
+    <ellipse cx="18" cy="26" rx="12" ry="8" fill="#9BC888" transform="rotate(-20 18 26)"/>
+    <ellipse cx="16" cy="34" rx="10" ry="6" fill="#9BC888" transform="rotate(15 16 34)"/>
+  </g>
+  <!-- Bee body -->
+  <ellipse cx="26" cy="34" rx="11" ry="14" fill="#F5A800"/>
+  <!-- Stripes -->
+  <path d="M15 31 Q26 33 37 31 L37 34 Q26 36 15 34 Z" fill="#1C1A17"/>
+  <path d="M15 39 Q26 41 37 39 L37 42 Q26 44 15 42 Z" fill="#1C1A17"/>
+  <path d="M17 46 Q26 48 35 46 L35 49 Q26 51 17 49 Z" fill="#1C1A17"/>
+  <!-- Head -->
+  <circle cx="24" cy="21" r="8.5" fill="#F5A800"/>
+  <!-- Antennae -->
+  <path d="M21 13 Q19 9 17 7" stroke="#1C1A17" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+  <path d="M27 13 Q29 9 31 7" stroke="#1C1A17" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+  <circle cx="16" cy="6" r="1.8" fill="#F5A800"/>
+  <circle cx="32" cy="6" r="1.8" fill="#F5A800"/>
+  <!-- Face: open eye + wink + smile -->
+  <circle cx="22" cy="22" r="1.5" fill="#1C1A17"/>
+  <circle cx="22.3" cy="21.5" r=".5" fill="#fff"/>
+  <path d="M27 21 Q28.5 22.2 30 21" stroke="#1C1A17" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+  <path d="M22 25 Q24.5 27 27 25" stroke="#1C1A17" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+  <!-- Speech bubble -->
+  <path d="M38 27 Q56 25 58 38 Q59 50 46 51 L44 55 L43 51 Q35 49 36 39 Q37 29 38 27 Z"
+        fill="#1F5E2E" stroke="#8EBC6A" stroke-width="1.2"/>
+  <!-- Bubble dots -->
+  <circle cx="43" cy="40" r="1.6" fill="#fff"/>
+  <circle cx="48" cy="40" r="1.6" fill="#fff"/>
+  <circle cx="53" cy="40" r="1.6" fill="#fff"/>
+</svg>

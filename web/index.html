@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>msgBee for Web</title>
+  <meta name="theme-color" content="#f5a800">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="mark.png">
+  <!-- Points the web app at its WebSocket relay. For a self-hosted deployment, leave this
+       as same-origin. For a Vercel-hosted web + external relay, set relay to the wss URL. -->
+  <script id="msgbee-config" type="application/json">{"relay":""}</script>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <section id="pair" hidden>
+    <div class="pair-card">
+      <header class="brand">
+        <picture>
+          <source srcset="logo.webp" type="image/webp">
+          <img src="logo.png" alt="msgBee" class="hero-logo" width="180" height="180">
+        </picture>
+      </header>
+      <div id="pair-choose">
+        <div class="pair-grid">
+          <div>
+            <h2>Scan to link your phone</h2>
+            <ol>
+              <li>Open msgBee on your Android phone.</li>
+              <li>Tap <strong>Linked browsers</strong>, then <strong>Scan QR</strong>.</li>
+              <li>Point the camera here and approve.</li>
+            </ol>
+            <form id="key-form">
+              <label for="key">Or type the key shown on your phone</label>
+              <div class="key-row">
+                <input id="key" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX" maxlength="23">
+                <button class="primary">Link</button>
+              </div>
+            </form>
+          </div>
+          <div class="qr-side">
+            <div id="qr"></div>
+            <button id="new-qr" class="ghost" type="button">New code</button>
+          </div>
+        </div>
+      </div>
+      <div id="pair-confirm" hidden>
+        <h2>Check this number on <span id="confirm-device"></span></h2>
+        <p id="safety" class="safety"></p>
+        <p>Tap <strong>Allow</strong> on the phone only if it shows the same number.</p>
+        <button id="cancel-confirm" class="ghost" type="button">Cancel</button>
+      </div>
+      <p id="pair-note" class="note" role="status"></p>
+      <p class="fine">🔒 Messages are encrypted between your phone and this browser. Only link a computer you trust.</p>
+    </div>
+  </section>
+
+  <div id="app" hidden>
+    <header class="top">
+      <div class="brand"><img src="icon.svg" alt="" width="30" height="30"><strong>msgBee</strong></div>
+      <input id="search" type="search" placeholder="Search messages   ( / )" aria-label="Search messages">
+      <span id="status" data-state="offline" role="status">Connecting</span>
+      <span id="device"></span>
+      <button id="alerts" class="ghost" title="Desktop notifications" aria-label="Desktop notifications">🔔</button>
+      <button id="unlink" class="ghost">Unlink</button>
+    </header>
+    <nav id="rail" aria-label="Categories"></nav>
+    <aside>
+      <button id="new" class="primary">＋ New message</button>
+      <div id="list"></div>
+    </aside>
+    <main>
+      <div id="thread-empty">
+        <picture>
+          <source srcset="mark.png" type="image/png">
+          <img src="icon.svg" alt="" width="128" height="128">
+        </picture>
+        <p>Pick a conversation, or press <kbd>n</kbd> to write one.</p>
+      </div>
+      <div id="thread" hidden>
+        <header class="thread-head"><button id="back" class="ghost" aria-label="Back">←</button><h2 id="thread-name"></h2></header>
+        <div id="messages"></div>
+        <form id="composer">
+          <textarea id="draft" rows="1" placeholder="Message" aria-label="Message" maxlength="1600"></textarea>
+          <button type="button" id="later" class="ghost" title="Schedule" aria-label="Schedule">🕑</button>
+          <button class="primary">Send</button>
+        </form>
+        <p id="no-reply" class="note" hidden>This sender does not accept replies.</p>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="compose">
+    <h2>New message</h2>
+    <label for="compose-to">To</label>
+    <input id="compose-to" type="tel" placeholder="+91 98765 43210">
+    <label for="compose-body">Message</label>
+    <textarea id="compose-body" rows="4" maxlength="1600"></textarea>
+    <div class="actions">
+      <button class="ghost" data-close type="button">Cancel</button>
+      <button class="ghost" id="compose-later" type="button">🕑 Schedule</button>
+      <button class="primary" id="compose-send" type="button">Send</button>
+    </div>
+  </dialog>
+  <dialog id="schedule">
+    <h2>Schedule message</h2>
+    <div id="presets" class="chips"></div>
+    <label for="schedule-at">Send at</label>
+    <input id="schedule-at" type="datetime-local">
+    <p class="note">Your phone sends it, so it must be on with signal at that time.</p>
+    <div class="actions">
+      <button class="ghost" data-close type="button">Cancel</button>
+      <button class="primary" id="schedule-confirm" type="button">Schedule</button>
+    </div>
+  </dialog>
+  <div id="toasts" aria-live="polite"></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

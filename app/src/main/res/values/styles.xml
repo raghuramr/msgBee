@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="honey">#F5A800</color>
+    <style name="Theme.MsgBee" parent="android:Theme.DeviceDefault.NoActionBar" />
+</resources>

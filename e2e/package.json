@@ -1,0 +1,12 @@
+{
+  "name": "msgbee-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node web.e2e.mjs"
+  },
+  "devDependencies": {
+    "jsqr": "^1.4.0",
+    "playwright": "^1.50.0"
+  }
+}
