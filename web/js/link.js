@@ -34,10 +34,27 @@ export class Link {
     if (this.socket?.readyState === WebSocket.OPEN) this.join(); else this.connect();
   }
 
+  /**
+   * Where to reach the relay. Reads the <script id="msgbee-config">{"relay":"wss://..."}</script>
+   * block in index.html — set it when the web app is hosted separately from the relay (e.g. the
+   * static site on Vercel, the relay on Fly.io). Otherwise falls back to same-origin /link.
+   */
+  relayUrl() {
+    const configured = (() => {
+      try { return JSON.parse(document.getElementById('msgbee-config')?.textContent || '{}').relay; }
+      catch { return ''; }
+    })();
+    if (configured) return configured;
+    const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
+    return `${scheme}://${location.host}/link`;
+  }
+
   connect() {
     if (this.socket && this.socket.readyState <= WebSocket.OPEN) return;
-    const socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/link`);
+    const socket = new WebSocket(this.relayUrl());
     this.socket = socket;
+    // Expose where the socket connects so Settings can display it.
+    this.on.relay?.(socket.url);
     socket.onopen = () => { this.retry = 1000; this.join(); };
     socket.onmessage = (event) => {
       this.queue = this.queue.then(() => this.receive(event.data)).catch((error) => console.warn('Dropped a frame', error));

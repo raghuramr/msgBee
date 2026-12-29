@@ -1,0 +1,18 @@
+# Edit app name and region before `fly launch`.
+app = "msgbee-relay"
+primary_region = "sin"
+
+[build]
+  dockerfile = "deploy/Dockerfile.relay"
+
+[env]
+  PORT = "8787"
+  TRUST_PROXY = "1"
+  # ALLOWED_ORIGINS = "https://sms.yourdomain.com"   # set in `fly secrets set` or edit here
+
+[http_service]
+  internal_port = 8787
+  force_https = true
+  auto_stop_machines = false
+  auto_start_machines = true
+  min_machines_running = 1

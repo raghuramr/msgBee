@@ -80,16 +80,18 @@ object MmsDownloader {
                     .also { f -> f.writeBytes(it.bytes) }
             }
             val from = parsed.from.ifEmpty { "Unknown" }
+            // For group MMS the thread key is every participant (sender + all To + Cc), sorted.
+            val threadKey = if (parsed.to.isNotEmpty()) parsed.groupKey() else from
             val body = buildString {
                 if (parsed.subject.isNotBlank()) appendLine(parsed.subject)
                 if (parsed.text.isNotBlank()) append(parsed.text) else if (image != null) append("📷 Picture")
             }
             val date = if (parsed.date > 0) parsed.date else System.currentTimeMillis()
             val id = context.bee.repository.sms.insertMms(
-                address = from, body = body, timestamp = date, incoming = true, attachmentPath = attachmentFile?.absolutePath,
+                address = threadKey, body = body, timestamp = date, incoming = true, attachmentPath = attachmentFile?.absolutePath,
             )
             val name = context.bee.repository.sms.contactName(from)
-            val sms = Sms(id, from, body, date, read = false, knownContact = name != null, attachmentPath = attachmentFile?.absolutePath)
+            val sms = Sms(id, threadKey, body, date, read = false, knownContact = name != null, attachmentPath = attachmentFile?.absolutePath)
             val item = context.bee.repository.analyze(sms)
             if (Sender.parse(from).key !in context.bee.prefs.blocked) {
                 Notifications.message(context, item, name, context.bee.prefs.hideOtpOnLockScreen)

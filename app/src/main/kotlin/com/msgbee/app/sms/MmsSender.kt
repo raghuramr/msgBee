@@ -24,8 +24,12 @@ object MmsSender {
     const val ACTION_SENT = "com.msgbee.app.MMS_SENT"
 
     fun send(context: Context, to: String, body: String, imageUri: Uri?, subscriptionId: Int = -1) {
+        send(context, to.split(',').map { it.trim() }.filter { it.isNotEmpty() }, body, imageUri, subscriptionId)
+    }
+
+    fun send(context: Context, toList: List<String>, body: String, imageUri: Uri?, subscriptionId: Int = -1) {
         val image = imageUri?.let { readImage(context, it) }
-        val pdu = buildSendReq(to, body, image)
+        val pdu = buildSendReq(toList, body, image)
         val file = File(context.cacheDir, "mms-out-${System.currentTimeMillis()}.pdu").apply { writeBytes(pdu) }
         val contentUri = FileProvider.getUriForFile(context, "com.msgbee.app.mms", file).also {
             context.grantUriPermission("com.android.phone", it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -39,7 +43,8 @@ object MmsSender {
         val manager = if (subscriptionId >= 0 && Build.VERSION.SDK_INT >= 31) base.createForSubscriptionId(subscriptionId) else base
         runCatching { manager.sendMultimediaMessage(context, contentUri, null, null, pending) }
         // Mirror into the system SMS table so the chat shows an outgoing bubble right away.
-        context.bee.repository.sms.insertMms(to, if (body.isNotBlank()) body else "📷 Picture",
+        val threadKey = toList.toSortedSet().joinToString(",")
+        context.bee.repository.sms.insertMms(threadKey, if (body.isNotBlank()) body else "📷 Picture",
             System.currentTimeMillis(), incoming = false, attachmentPath = image?.let { saveLocal(context, it, imageUri) })
     }
 
@@ -56,7 +61,7 @@ object MmsSender {
         return file.absolutePath
     }
 
-    private fun buildSendReq(to: String, body: String, image: Image?): ByteArray {
+    private fun buildSendReq(toList: List<String>, body: String, image: Image?): ByteArray {
         val out = ByteArrayOutputStream()
         // X-Mms-Message-Type = m-send-req (0x80)
         out.write(0x8C); out.write(0x80)
@@ -67,9 +72,11 @@ object MmsSender {
         out.write(0x8D); out.write(0x92)
         // From (0x89): insert-address-token
         out.write(0x89); out.write(0x01); out.write(0x81)
-        // To (0x97): + address + /TYPE=PLMN + NUL
-        val toBytes = (to + "/TYPE=PLMN").toByteArray()
-        out.write(0x97); out.write(toBytes); out.write(0)
+        // To (0x97): one entry per recipient — this is how MMS does group messaging
+        toList.forEach { recipient ->
+            val toBytes = (recipient + "/TYPE=PLMN").toByteArray()
+            out.write(0x97); out.write(toBytes); out.write(0)
+        }
         // Content-Type (0x84) application/vnd.wap.multipart.mixed (short-integer 0xA3)
         out.write(0x84); out.write(0xA3)
         // Body: uintvar count, then each part

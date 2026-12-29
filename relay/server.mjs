@@ -19,6 +19,11 @@ export function createRelay({
   maxRooms = 5000,
   framesPerMinute = 600,
   trustProxy = false,
+  /**
+   * Origins allowed to open a WebSocket. Empty means "only same-origin" (self-hosted).
+   * Set this to the Vercel domain (and any preview URLs) when the web app is served separately.
+   */
+  allowedOrigins = [],
 } = {}) {
   const rooms = new Map(); // id -> { phone, web, queue: {phone: [], web: []}, touched }
 
@@ -51,9 +56,14 @@ export function createRelay({
     const address = (trustProxy && req.headers['x-forwarded-for']?.split(',').pop().trim()) || req.socket.remoteAddress;
     // Browsers always send Origin; other sites must not be able to drive the relay from a visitor's tab.
     const origin = req.headers.origin;
-    let sameOrigin = true;
-    if (origin) { try { sameOrigin = new URL(origin).host === req.headers.host; } catch { sameOrigin = false; } }
-    if (new URL(req.url, 'http://x').pathname !== '/link' || !sameOrigin || (perAddress.get(address) || 0) >= 20) {
+    let okOrigin = true;
+    if (origin) {
+      try {
+        const host = new URL(origin).host;
+        okOrigin = host === req.headers.host || allowedOrigins.includes(origin) || allowedOrigins.includes(host);
+      } catch { okOrigin = false; }
+    }
+    if (new URL(req.url, 'http://x').pathname !== '/link' || !okOrigin || (perAddress.get(address) || 0) >= 20) {
       socket.destroy();
       return;
     }
@@ -150,6 +160,10 @@ export function createRelay({
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT || 8787);
-  const { server } = createRelay({ webRoot: process.env.WEB_ROOT || undefined, trustProxy: process.env.TRUST_PROXY === '1' });
+  const { server } = createRelay({
+    webRoot: process.env.WEB_ROOT || undefined,
+    trustProxy: process.env.TRUST_PROXY === '1',
+    allowedOrigins: (process.env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean),
+  });
   server.listen(port, () => console.log(`msgBee relay on http://localhost:${port}`));
 }

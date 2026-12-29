@@ -7,6 +7,9 @@
   <meta name="theme-color" content="#f5a800">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="mark.png">
+  <!-- Points the web app at its WebSocket relay. For a self-hosted deployment, leave this
+       as same-origin. For a Vercel-hosted web + external relay, set relay to the wss URL. -->
+  <script id="msgbee-config" type="application/json">{"relay":""}</script>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="styles.css">
 </head>

@@ -62,7 +62,11 @@ fun ChatsScreen(activity: MainActivity, items: List<Analyzed>, modifier: Modifie
     var query by rememberSaveable { mutableStateOf("") }
     var composing by remember { mutableStateOf(false) }
     var moving by remember { mutableStateOf<String?>(null) }
-    val title = { address: String -> repository.sms.contactName(address) ?: address }
+    // A comma in the address means a group thread: look up each contact and join their names.
+    val title = { address: String ->
+        if (',' in address) address.split(',').map { repository.sms.contactName(it.trim()) ?: it.trim() }.joinToString(", ")
+        else repository.sms.contactName(address) ?: address
+    }
     val all = remember(items) { conversations(items, title) }
     // "All" leaves spam out; it has its own tab.
     val shown = all.filter { chat ->
@@ -108,8 +112,23 @@ fun ChatsScreen(activity: MainActivity, items: List<Analyzed>, modifier: Modifie
         AlertDialog(
             onDismissRequest = { composing = false },
             title = { Text("New message") },
-            text = { OutlinedTextField(to, { to = it }, label = { Text("Phone number") }, singleLine = true) },
-            confirmButton = { TextButton(enabled = to.count { it.isDigit() } >= 3, onClick = { composing = false; onOpen(to) }) { Text("Next") } },
+            text = {
+                Column {
+                    OutlinedTextField(to, { to = it }, label = { Text("Phone number, or comma-separated for a group") }, singleLine = false)
+                    Text("Groups are sent as picture messages (MMS). Up to 20 recipients.", style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = to.count { it.isDigit() } >= 3,
+                    onClick = {
+                        composing = false
+                        val list = to.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+                        // Comma-joined sorted group key, or the single number.
+                        onOpen(if (list.size > 1) list.toSortedSet().joinToString(",") else list.first())
+                    },
+                ) { Text("Next") }
+            },
             dismissButton = { TextButton(onClick = { composing = false }) { Text("Cancel") } },
         )
     }
@@ -186,9 +205,18 @@ fun CategoryPicker(address: String, onDismiss: () -> Unit, onPick: (Category) ->
 fun ThreadScreen(activity: MainActivity, items: List<Analyzed>, address: String, onBack: () -> Unit) {
     val app = activity.bee
     val key = Sender.parse(address).key
-    // Newest first, matching the bottom-anchored list below.
-    val thread = remember(items, key) { items.filter { Sender.parse(it.sms.address).key == key } }
-    val title = app.repository.sms.contactName(address) ?: address
+    // Group threads match by the exact composite key; single-recipient threads match the parsed
+    // normalised address, so messages from the same sender across SIM/encoding variations merge.
+    val thread = remember(items, key, address) {
+        if (',' in address) items.filter { it.sms.address == address }
+        else items.filter { !it.sms.address.contains(',') && Sender.parse(it.sms.address).key == key }
+    }
+    val title = if (',' in address) {
+        address.split(',').map { app.repository.sms.contactName(it.trim()) ?: it.trim() }.joinToString(", ")
+    } else {
+        app.repository.sms.contactName(address) ?: address
+    }
+    val isGroup = ',' in address
     val replyable = Sender.parse(address).let { !it.raw.any(Char::isLetter) }
     var text by rememberSaveable(address) { mutableStateOf(activity.draft) }
     var menu by remember { mutableStateOf(false) }
@@ -211,8 +239,10 @@ fun ThreadScreen(activity: MainActivity, items: List<Analyzed>, address: String,
             }
             else -> app.prefs.defaultSim
         }
-        if (picked != null) {
-            com.msgbee.app.sms.MmsSender.send(activity, address, text, picked, subscriptionId = chosen)
+        // Group threads and picture-attached messages go through MMS; everything else is SMS.
+        if (isGroup || picked != null) {
+            val recipients = if (isGroup) address.split(',').map { it.trim() }.filter { it.isNotEmpty() } else listOf(address)
+            com.msgbee.app.sms.MmsSender.send(activity, recipients, text, picked, subscriptionId = chosen)
             text = ""; picked = null; activity.draft = ""; return
         }
         val item = app.messenger.send(address, text, at, subscriptionId = chosen)
@@ -232,6 +262,11 @@ fun ThreadScreen(activity: MainActivity, items: List<Analyzed>, address: String,
                     DropdownMenuItem({ Text("Move to category") }, onClick = { menu = false; moving = true })
                     val blocked = key in app.prefs.blocked
                     DropdownMenuItem({ Text(if (blocked) "Unblock" else "Block sender") }, onClick = { menu = false; app.repository.setBlocked(address, !blocked) })
+                    if (!isGroup) {
+                        com.msgbee.app.rcs.Rcs.openIntent(activity, address)?.let { intent ->
+                            DropdownMenuItem({ Text("Open in RCS app") }, onClick = { menu = false; activity.startActivity(intent) })
+                        }
+                    }
                     DropdownMenuItem({ Text("Delete conversation") }, onClick = { menu = false; deleting = true })
                 }
             }

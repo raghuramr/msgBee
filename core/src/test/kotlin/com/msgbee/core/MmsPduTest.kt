@@ -70,3 +70,37 @@ class MmsPduTest {
         return bytes.map { it.toByte() }.toByteArray()
     }
 }
+
+class MmsGroupPduTest {
+    @Test fun parsesMultipleRecipients() {
+        val pdu = makePdu("+15550000001", listOf("+15550000002", "+15550000003"), "hi all")
+        val msg = assertNotNull(com.msgbee.core.mms.MmsPduParser.parse(pdu))
+        assertEquals("+15550000001", msg.from)
+        assertEquals(listOf("+15550000002", "+15550000003"), msg.to)
+        assertEquals("hi all", msg.text)
+        assertEquals("+15550000001,+15550000002,+15550000003", msg.groupKey())
+    }
+
+    private fun makePdu(from: String, to: List<String>, text: String): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        out.write(0x8C); out.write(0x84)                                // X-Mms-Message-Type = m-retrieve-conf
+        out.write(0x85); out.write(1); out.write(0)                     // Date = 0
+        val fromValue = java.io.ByteArrayOutputStream().apply {
+            write(0x80); write(from.toByteArray()); write(0)
+        }.toByteArray()
+        out.write(0x89); out.write(fromValue.size); out.write(fromValue) // From
+        to.forEach {
+            val b = it.toByteArray()
+            val value = java.io.ByteArrayOutputStream().apply { write(b); write(0) }.toByteArray()
+            out.write(0x97); out.write(value.size); out.write(value)     // To
+        }
+        out.write(0x84); out.write(0xA3)                                // multipart/mixed
+        // body: 1 part
+        out.write(0x01)
+        val ct = "text/plain\u0000".toByteArray()
+        val hdr = java.io.ByteArrayOutputStream().apply { write(ct.size); write(ct) }.toByteArray()
+        val data = text.toByteArray()
+        out.write(hdr.size); out.write(data.size); out.write(hdr); out.write(data)
+        return out.toByteArray()
+    }
+}

@@ -4,10 +4,16 @@ package com.msgbee.core.mms
 data class MmsMessage(
     val messageType: Int,
     val from: String,
+    /** Every To/Cc address the sender listed. Empty for a 1:1 message where only "From" is set. */
+    val to: List<String>,
     val date: Long,
     val subject: String,
     val parts: List<Part>,
 ) {
+    /** All participants, used to key group threads: sorted, comma-joined, duplicates removed. */
+    fun groupKey(): String = (listOfNotNull(from.takeIf { it.isNotBlank() }) + to)
+        .map { it.trim() }.filter { it.isNotBlank() }.toSortedSet().joinToString(",")
+
     val text: String by lazy { parts.filter { it.contentType.startsWith("text/") }.joinToString("\n") { it.textBody().trim() }.trim() }
     val firstImage: Part? by lazy { parts.firstOrNull { it.contentType.startsWith("image/") } }
 
@@ -21,6 +27,7 @@ object MmsPduParser {
     fun parse(pdu: ByteArray): MmsMessage? = runCatching {
         val r = PduReader(pdu)
         var type = 0; var from = ""; var date = 0L; var subject = ""
+        val to = mutableListOf<String>()
         var contentType: PduReader.ContentType? = null
         while (r.hasMore()) {
             val fieldByte = r.peek()
@@ -36,7 +43,9 @@ object MmsPduParser {
                     from = r.readAddress()
                     if (r.pos < end) r.skip(end - r.pos)
                 }
-                0x17 -> subject = r.readAddress()                   // Subject (encoded-string)
+                0x16 -> subject = r.readAddress()                   // Subject (0x96 → 0x16)
+                0x17 -> to += r.readAddress()                       // To (0x97 → 0x17)
+                0x02 -> to += r.readAddress()                       // Cc (0x82 → 0x02)
                 0x04 -> contentType = r.readContentType()           // Content-Type (body follows after all headers)
                 else -> skipValue(r, fieldByte and 0x7f)
             }
@@ -45,7 +54,7 @@ object MmsPduParser {
         val parts = contentType?.let { ct ->
             if ("multipart" in ct.type) readMultipart(r) else listOf(readSinglePart(r, ct))
         } ?: emptyList()
-        MmsMessage(type, from, date * 1000L, subject, parts)
+        MmsMessage(type, from, to.toList(), date * 1000L, subject, parts)
     }.getOrNull()
 
     private fun readMultipart(r: PduReader): List<MmsMessage.Part> {

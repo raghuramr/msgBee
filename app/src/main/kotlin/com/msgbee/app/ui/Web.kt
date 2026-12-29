@@ -167,6 +167,20 @@ fun WebScreen(activity: MainActivity, link: LinkState, modifier: Modifier) {
                     }
                 }
             }
+        item {
+            val status = remember { com.msgbee.app.rcs.Rcs.check(activity) }
+            Card(Modifier.padding(vertical = 8.dp)) {
+                Column(Modifier.padding(16.dp)) {
+                    Text("RCS (rich messaging)", style = MaterialTheme.typography.titleMedium)
+                    Text(status.label, style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        "msgBee does not send or receive RCS itself — Android only lets Google Messages and carrier apps do that. For reactions, typing indicators and high-quality media, open that conversation in your RCS app.",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
+            }
+        }
         if (sims.isEmpty()) item {
             Card(Modifier.padding(vertical = 8.dp)) {
                 Column(Modifier.padding(16.dp)) {
